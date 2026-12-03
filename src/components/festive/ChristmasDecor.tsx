@@ -971,7 +971,6 @@ function InnerSnow({ count }: { count: number }) {
             style={{
               left: `${(i * 37.7) % 100}%`,
               width: `${size}px`,
-              height: `${size}px`,
               opacity: 0.45 + ((i * 3) % 5) * 0.11,
               animationDuration: `${6 + ((i * 11) % 7)}s`,
               animationDelay: `${-((i * 13) % 11)}s`,

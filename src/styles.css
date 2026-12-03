@@ -1394,17 +1394,27 @@ html[data-xmas] main :is(
   box-shadow: 0 0 0 3px rgba(233, 237, 243, 0.35);
 }
 /* snow falling inside the Happy Christmas boxes */
+/* each flake is a full-height column that slides down by transform (its own height = the
+   box's), so the fall runs on the GPU instead of laying the page out on every frame */
 .xm-inflake {
   position: absolute;
   top: 0;
-  border-radius: 9999px;
-  background: radial-gradient(circle, #fff 0 45%, rgba(255, 255, 255, 0) 70%);
+  height: 100%;
+  will-change: transform;
   animation: xm-inflake-fall linear infinite;
 }
+.xm-inflake::before {
+  content: "";
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff 0 45%, rgba(255, 255, 255, 0) 70%);
+}
 @keyframes xm-inflake-fall {
-  0% { top: -6%; transform: translateX(0); }
-  50% { transform: translateX(10px); }
-  100% { top: 104%; transform: translateX(-6px); }
+  0% { transform: translate(0, -6%); }
+  50% { transform: translate(10px, 49%); }
+  100% { transform: translate(-6px, 104%); }
 }
 /* every page leaves room on its left for PH Sir's Santa (wide screens only, see useSantaRoom) */
 html[data-xmas] main {
@@ -1498,8 +1508,8 @@ html[data-xmas] main {
   transform: translate(-50%, -50%);
   border-radius: 9999px;
   background: radial-gradient(circle, var(--bg) 0%, var(--bg2) 40%, transparent 70%);
-  opacity: var(--glow, 1);
   pointer-events: none;
+  will-change: opacity;
 }
 .xm-crystal {
   position: absolute;
@@ -1513,7 +1523,9 @@ html[data-xmas] main {
       var(--b1) 0deg, #fff 22deg, var(--b1) 48deg, var(--b2) 100deg,
       var(--b1) 150deg, rgba(255, 255, 255, 0.85) 182deg, var(--b1) 210deg,
       var(--b2) 270deg, var(--b1) 320deg, var(--b1) 360deg);
-  filter: brightness(var(--lit, 1.15)) saturate(1.25) contrast(1.1);
+  /* fixed: the light plays by opacity alone, which the GPU animates without repainting the glass */
+  filter: brightness(1.2) saturate(1.25) contrast(1.1);
+  will-change: opacity;
 }
 .xm-sbulb-gold { --b1: #ffd66b; --b2: #b86f04; --bg: rgba(255, 214, 107, 0.95); --bg2: rgba(255, 170, 40, 0.35); }
 .xm-sbulb-red { --b1: #ff4b53; --b2: #7d0710; --bg: rgba(255, 80, 90, 0.9); --bg2: rgba(255, 30, 40, 0.32); }
@@ -1522,34 +1534,31 @@ html[data-xmas] main {
 .xm-sbulb-silver { --b1: #f4f7fc; --b2: #7f8ba0; --bg: rgba(240, 245, 255, 0.95); --bg2: rgba(190, 210, 245, 0.32); }
 .xm-sbulb-pink { --b1: #ff8fd0; --b2: #9c1a63; --bg: rgba(255, 140, 210, 0.9); --bg2: rgba(255, 80, 180, 0.3); }
 
-/* lit / dark: brightness of the glass and strength of its glow */
-@keyframes xm-l-blink {
-  0%, 100% { --lit: 1.2; --glow: 1; }
-  50% { --lit: 0.4; --glow: 0; }
-}
-@keyframes xm-l-run {
-  0%, 12% { --lit: 1.35; --glow: 1.2; }
-  22%, 100% { --lit: 0.45; --glow: 0.05; }
-}
-@keyframes xm-l-wave {
-  0%, 100% { --lit: 0.45; --glow: 0.1; }
-  50% { --lit: 1.35; --glow: 1.1; }
-}
-@keyframes xm-l-steady {
-  0%, 100% { --lit: 1.15; --glow: 0.9; }
-  50% { --lit: 1.3; --glow: 1.05; }
-}
-@property --lit { syntax: "<number>"; inherits: true; initial-value: 1.15; }
-@property --glow { syntax: "<number>"; inherits: true; initial-value: 1; }
+/* lit / dark. Only opacity moves (glass dims, glow fades): animating a filter or a custom
+   property repainted all 60 bulbs on every frame and slowed the whole app. */
+@keyframes xm-c-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@keyframes xm-g-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes xm-c-run { 0%, 12% { opacity: 1; } 22%, 100% { opacity: 0.45; } }
+@keyframes xm-g-run { 0%, 12% { opacity: 1; } 22%, 100% { opacity: 0.05; } }
+@keyframes xm-c-wave { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes xm-g-wave { 0%, 100% { opacity: 0.1; } 50% { opacity: 1; } }
+@keyframes xm-g-steady { 0%, 100% { opacity: 0.85; } 50% { opacity: 1; } }
 
-.xm-lights[data-mode="run"] .xm-sbulb { animation: xm-l-run 1.8s linear infinite; animation-delay: calc(var(--i) * 0.06s); }
-.xm-lights[data-mode="run-back"] .xm-sbulb { animation: xm-l-run 1.8s linear infinite; animation-delay: calc(var(--ri) * 0.06s); }
-.xm-lights[data-mode="twinkle"] .xm-sbulb { animation: xm-l-blink 1.3s ease-in-out infinite; animation-delay: calc(var(--rnd) * -1.3s); animation-duration: calc(0.9s + var(--rnd) * 1s); }
-.xm-lights[data-mode="alt"] .xm-sbulb { animation: xm-l-blink 1.1s steps(1, end) infinite; }
-.xm-lights[data-mode="alt"] .xm-sbulb.is-odd { animation-delay: -0.55s; }
-.xm-lights[data-mode="wave"] .xm-sbulb { animation: xm-l-wave 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * -0.09s); }
-.xm-lights[data-mode="flash"] .xm-sbulb { animation: xm-l-blink 0.7s steps(1, end) infinite; }
-.xm-lights[data-mode="steady"] .xm-sbulb { animation: xm-l-steady 3s ease-in-out infinite; animation-delay: calc(var(--rnd) * -3s); }
+.xm-lights[data-mode="run"] .xm-crystal { animation: xm-c-run 1.8s linear infinite; animation-delay: calc(var(--i) * 0.06s); }
+.xm-lights[data-mode="run"] .xm-sbulb::after { animation: xm-g-run 1.8s linear infinite; animation-delay: calc(var(--i) * 0.06s); }
+.xm-lights[data-mode="run-back"] .xm-crystal { animation: xm-c-run 1.8s linear infinite; animation-delay: calc(var(--ri) * 0.06s); }
+.xm-lights[data-mode="run-back"] .xm-sbulb::after { animation: xm-g-run 1.8s linear infinite; animation-delay: calc(var(--ri) * 0.06s); }
+.xm-lights[data-mode="twinkle"] .xm-crystal { animation: xm-c-blink 1.3s ease-in-out infinite; animation-delay: calc(var(--rnd) * -1.3s); animation-duration: calc(0.9s + var(--rnd) * 1s); }
+.xm-lights[data-mode="twinkle"] .xm-sbulb::after { animation: xm-g-blink 1.3s ease-in-out infinite; animation-delay: calc(var(--rnd) * -1.3s); animation-duration: calc(0.9s + var(--rnd) * 1s); }
+.xm-lights[data-mode="alt"] .xm-crystal { animation: xm-c-blink 1.1s steps(1, end) infinite; }
+.xm-lights[data-mode="alt"] .xm-sbulb::after { animation: xm-g-blink 1.1s steps(1, end) infinite; }
+.xm-lights[data-mode="alt"] .xm-sbulb.is-odd .xm-crystal,
+.xm-lights[data-mode="alt"] .xm-sbulb.is-odd::after { animation-delay: -0.55s; }
+.xm-lights[data-mode="wave"] .xm-crystal { animation: xm-c-wave 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * -0.09s); }
+.xm-lights[data-mode="wave"] .xm-sbulb::after { animation: xm-g-wave 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * -0.09s); }
+.xm-lights[data-mode="flash"] .xm-crystal { animation: xm-c-blink 0.7s steps(1, end) infinite; }
+.xm-lights[data-mode="flash"] .xm-sbulb::after { animation: xm-g-blink 0.7s steps(1, end) infinite; }
+.xm-lights[data-mode="steady"] .xm-sbulb::after { animation: xm-g-steady 3s ease-in-out infinite; animation-delay: calc(var(--rnd) * -3s); }
 
 /* a bank of mist the wind carries across now and then (SnowScene.tsx starts it on a gust) */
 .xm-fog {
@@ -1811,7 +1820,8 @@ html[data-xm-floor] .xm-corner { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .xm-fog { display: none; }
-  .xm-lights .xm-sbulb { animation: xm-l-steady 4s ease-in-out infinite !important; }
+  .xm-lights .xm-crystal { animation: none !important; }
+  .xm-lights .xm-sbulb::after { animation: xm-g-steady 4s ease-in-out infinite !important; }
   .xm-hang { animation-duration: 6s !important; }
   .xm-gallop, .xm-legs-f, .xm-legs-b { animation-duration: 1s; }
   .xm-frame::after { animation-duration: 16s; }

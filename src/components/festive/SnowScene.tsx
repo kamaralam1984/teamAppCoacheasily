@@ -216,19 +216,22 @@ export function SnowScene() {
           (calm ? 0.5 : 1),
         phase: rand(0, Math.PI * 2),
         sway: rand(0.4, 1.4),
-        alpha: depth === 0 ? rand(0.35, 0.6) : depth === 1 ? rand(0.6, 0.85) : rand(0.75, 0.95),
+        // near flakes stay see-through so text under them always reads
+        alpha: depth === 0 ? rand(0.3, 0.5) : depth === 1 ? rand(0.5, 0.7) : rand(0.5, 0.65),
       };
     };
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // flakes are soft sprites: drawing them at screen resolution on a sharp screen cost 4x
+      // the work for no visible gain
+      dpr = 1;
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
-      const want = Math.min(calm ? 70 : 260, Math.round((w * h) / (calm ? 22000 : 7000)));
+      const want = Math.min(calm ? 70 : 150, Math.round((w * h) / (calm ? 22000 : 11000)));
       while (flakes.length < want) flakes.push(newFlake(true));
       flakes.length = want;
     };
@@ -243,7 +246,7 @@ export function SnowScene() {
       rim.setAttribute("stroke", "rgba(255,255,255,0.95)");
       rim.setAttribute("stroke-width", "1");
       svg.append(body, rim);
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 1; i++) {
         const g = document.createElementNS(SVG_NS, "path");
         g.setAttribute("class", "xm-glint");
         g.setAttribute("style", `animation-delay:${(i * 1.1 + Math.random()).toFixed(2)}s`);
@@ -287,15 +290,21 @@ export function SnowScene() {
       caps.delete(el);
     };
 
+    let refreshes = 0;
     const refreshTargets = () => {
       elements = Array.from(document.querySelectorAll(TARGETS)).slice(0, 80);
+      // measure first (new elements, and everything now and then), then write: measuring
+      // between writes made the browser lay the whole page out once per element
+      const full = refreshes++ % 5 === 0;
+      const rooms = elements.map((el) => (full || !caps.has(el) ? roomAbove(el) : null));
+      headerBottom = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
       const keep = new Set(elements);
       for (const el of [...caps.keys()]) if (!el.isConnected || !keep.has(el)) dropCap(el);
-      for (const el of elements) {
+      elements.forEach((el, i) => {
         const cap = capFor(el);
-        cap.limit = Math.max(3, roomAbove(el) + 8);
-      }
-      headerBottom = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+        const room = rooms[i];
+        if (room != null) cap.limit = Math.max(3, room + 8);
+      });
     };
 
     /** Put a page cap's SVG where its element is, redrawing only what changed. */
@@ -443,10 +452,15 @@ export function SnowScene() {
     };
 
     const frame = (now: number) => {
+      // 30 frames a second is smooth for snow and leaves the other half for the app itself
+      if (now - last < 31) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       sinceRefresh += dt;
-      if (sinceRefresh > 0.6) {
+      if (sinceRefresh > 1.5) {
         refreshTargets();
         sinceRefresh = 0;
       }
@@ -555,7 +569,7 @@ export function SnowScene() {
           if (f.x < -40 || f.x > w + 40) f.x = rand(0, w);
           continue;
         }
-        const size = f.r * 2 * (f.depth === 2 ? 1.6 : 1.25);
+        const size = f.r * 2 * (f.depth === 2 ? 1.3 : 1.2);
         ctx.globalAlpha = f.alpha;
         ctx.drawImage(sprites[f.depth]!, f.x - size / 2, f.y - size / 2, size, size);
       }
