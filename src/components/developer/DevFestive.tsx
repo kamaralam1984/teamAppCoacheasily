@@ -9,7 +9,7 @@ import type { Json } from "@/integrations/supabase/types";
 import { devListOrgs, devUpdateOrg } from "@/lib/developer.functions";
 import { Card, Failed, Loading } from "./shared";
 
-type Mode = "auto" | "diwali" | "christmas" | "off";
+type Mode = "auto" | "diwali" | "christmas" | "christmas_dev" | "off";
 
 const OPTIONS: { value: Mode; label: string; help: string }[] = [
   {
@@ -22,6 +22,11 @@ const OPTIONS: { value: Mode; label: string; help: string }[] = [
     value: "christmas",
     label: "Christmas on",
     help: "Snow on every button, Santa, lights and gold-silver lines for everyone now.",
+  },
+  {
+    value: "christmas_dev",
+    label: "Christmas — developers only",
+    help: 'Only developers see Christmas; everyone else keeps the normal look. Pick "Christmas on" when it\'s ready for all.',
   },
   {
     value: "off",
@@ -45,7 +50,10 @@ export function DevFestive() {
       : {}
   ) as { [k: string]: Json };
   const raw = settings["festive_decor"];
-  const current: Mode = raw === "diwali" || raw === "christmas" || raw === "off" ? raw : "auto";
+  const current: Mode =
+    raw === "diwali" || raw === "christmas" || raw === "christmas_dev" || raw === "off"
+      ? raw
+      : "auto";
 
   const rawExtras = settings["xmas_extras"];
   const extras: XmasExtra[] = Array.isArray(rawExtras)
@@ -87,7 +95,9 @@ export function DevFestive() {
             ? "Diwali decorations on"
             : mode === "christmas"
               ? "Christmas decorations on"
-              : "Decorations follow the calendar",
+              : mode === "christmas_dev"
+                ? "Christmas on for developers only"
+                : "Decorations follow the calendar",
       );
       void qc.invalidateQueries({ queryKey: ["dev-orgs"] });
       void qc.invalidateQueries({ queryKey: ["org-settings"] });
@@ -113,7 +123,7 @@ export function DevFestive() {
         (falling snow that settles on buttons, Santa, gold and silver lines). Don't like them? Pick
         "Off" and the app goes back to its normal look straight away.
       </p>
-      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {OPTIONS.map((o) => (
           <button
             key={o.value}

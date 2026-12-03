@@ -28,8 +28,11 @@ export interface PunctualityRow {
 }
 
 export interface OrgSettings {
-  /** Festive decorations: "diwali" or "christmas" shows them, "off" hides them, absent follows the calendar. */
-  festive_decor?: "diwali" | "christmas" | "off";
+  /**
+   * Festive decorations: "diwali" or "christmas" shows them, "christmas_dev" shows Christmas to
+   * developers only, "off" hides them, absent follows the calendar.
+   */
+  festive_decor?: "diwali" | "christmas" | "christmas_dev" | "off";
   /** Christmas extras in the free space on the right, switched on by the developer. Absent = none. */
   xmas_extras?: ("tree" | "snowman" | "countdown" | "hanging")[];
   daily_meeting_url?: string;

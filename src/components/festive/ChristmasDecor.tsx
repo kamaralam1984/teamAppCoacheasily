@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useTheme } from "@/hooks/useTheme";
+import { useDeveloperAccess } from "@/hooks/useDeveloper";
 import { useOrgSettings } from "@/hooks/useOrg";
 import { istMonthDay } from "@/lib/theme";
 
@@ -10,7 +11,9 @@ export { SleighFlight } from "@/components/festive/SleighFlight";
 /**
  * Christmas decorations. On by itself from 18 to 31 December (or on the Christmas theme), or
  * switched on or off for the whole company from the Developer panel (org setting
- * festive_decor: "christmas" | "off"). Purely decorative: aria-hidden, never in a click's way.
+ * festive_decor: "christmas" | "off"), or for developers only ("christmas_dev": everyone else
+ * sees the normal look, and the calendar does not switch it on). Purely decorative: aria-hidden,
+ * never in a click's way.
  */
 
 /**
@@ -41,15 +44,19 @@ export function useChristmasDecor(): boolean {
   const { data: org } = useOrgSettings();
   const preview = christmasPreview();
   const md = istMonthDay();
+  const devOnly = org?.festive_decor === "christmas_dev";
+  const { data: dev } = useDeveloperAccess(devOnly);
   const on = preview
     ? true
     : !org
       ? false
       : org.festive_decor === "christmas"
         ? true
-        : org.festive_decor
-          ? false
-          : theme.key === "christmas" || (md >= "12-18" && md <= "12-31");
+        : devOnly
+          ? Boolean(dev?.isDeveloper)
+          : org.festive_decor
+            ? false
+            : theme.key === "christmas" || (md >= "12-18" && md <= "12-31");
   // the shell, sidebar and nav pick their Christmas colours up from this attribute
   useEffect(() => {
     const root = document.documentElement;
